@@ -37,7 +37,13 @@ jobs:
       - name: Resolve upstream version
         id: version
         run: |
-          VERSION=$(git log --grep='^Merge.*for master [0-9][0-9.]*$' --format=%s -1 | sed -n 's/.*for master \([0-9][0-9.]*\)$/\1/p')
+          VERSION=""
+          # Prefer the newest sync-related merge subject: either "Merge upstream vX.Y.Z.N"
+          # (from sync-upstream-master.yml) or "Merge <branch> for master X.Y.Z.N"
+          MSG=$(git log --grep='^Merge upstream v[0-9][0-9.]*$' --grep='^Merge .* for master [0-9][0-9.]*$' --format=%s -1)
+          if [ -n "$MSG" ]; then
+            VERSION=$(printf '%s' "$MSG" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+          fi
           if [ -z "$VERSION" ]; then
             VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//')
           fi
